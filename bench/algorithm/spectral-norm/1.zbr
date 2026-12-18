@@ -1,0 +1,46 @@
+def evalA(i: int, j: int): float
+    return ((i + j) * (i + j + 1) / 2 + i + 1).toFloat()
+
+def times(v: List(float), u: List(float))
+    var n = u.count()
+    for i in 0 : n
+        var a = 0.0
+        for j in 0 : n
+            a += u[j] / evalA(i, j)
+        v[i] = a
+
+def timesTransposed(v: List(float), u: List(float))
+    var n = u.count()
+    for i in 0 : n
+        var a = 0.0
+        for j in 0 : n
+            a += u[j] / evalA(j, i)
+        v[i] = a
+
+def aTimesTransposed(v: List(float), u: List(float), tmp: List(float))
+    times(tmp, u)
+    timesTransposed(v, tmp)
+
+def ones(n: int): List(float)
+    var xs = List(float)()
+    for k in 0 : n
+        xs.add(1.0)
+    return xs
+
+def main()
+    var args = sys.args()
+    var n = 100
+    if args.count() > 1
+        n = args[1].toInt()
+    var u = ones(n)
+    var v = ones(n)
+    var tmp = ones(n)
+    for k in 0 : 10
+        aTimesTransposed(v, u, tmp)
+        aTimesTransposed(u, v, tmp)
+    var vBv = 0.0
+    var vv = 0.0
+    for i in 0 : n
+        vBv += u[i] * v[i]
+        vv += v[i] * v[i]
+    print("${Math.sqrt(vBv / vv):.9f}")

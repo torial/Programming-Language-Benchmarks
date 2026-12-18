@@ -1,0 +1,64 @@
+def main()
+    var args = sys.args()
+    var n = 7
+    if args.count() > 1
+        n = args[1].toInt()
+    var perm = List(int)()
+    var perm1 = List(int)()
+    var count = List(int)()
+    for i in 0 : n
+        perm.add(0)
+        perm1.add(i)
+        count.add(0)
+
+    var maxFlips = 0
+    var checksum = 0
+    var permCount = 0
+    var r = n
+    var done = false
+    while not done
+        while r != 1
+            count[r - 1] = r
+            r -= 1
+
+        for i in 0 : n
+            perm[i] = perm1[i]
+        var flips = 0
+        var k = perm[0]
+        while k != 0
+            var lo = 0
+            var hi = k
+            while lo < hi
+                var t = perm[lo]
+                perm[lo] = perm[hi]
+                perm[hi] = t
+                lo += 1
+                hi -= 1
+            flips += 1
+            k = perm[0]
+        if flips > maxFlips
+            maxFlips = flips
+        if permCount % 2 == 0
+            checksum += flips
+        else
+            checksum -= flips
+
+        # Next permutation in the counting order.
+        var advanced = false
+        while not advanced
+            if r == n
+                done = true
+                advanced = true
+            else
+                var perm0 = perm1[0]
+                for i in 0 : r
+                    perm1[i] = perm1[i + 1]
+                perm1[r] = perm0
+                count[r] -= 1
+                if count[r] > 0
+                    advanced = true
+                else
+                    r += 1
+        permCount += 1
+
+    print("${checksum}\nPfannkuchen(${n}) = ${maxFlips}")

@@ -1,0 +1,36 @@
+# One pixel: 50 iterations of z = z^2 + c, checking |z| > 2 every 5.
+def inSet(cr: float, ci: float): bool
+    var zr = 0.0
+    var zi = 0.0
+    var tr = 0.0
+    var ti = 0.0
+    for outer in 0 : 10
+        for inner in 0 : 5
+            zi = (zr + zr) * zi + ci
+            zr = tr - ti + cr
+            tr = zr * zr
+            ti = zi * zi
+        if tr + ti > 4.0
+            return false
+    return true
+
+def main()
+    var args = sys.args()
+    var size = 200
+    if args.count() > 1
+        size = args[1].toInt()
+    size = (size + 7) / 8 * 8
+    var inv = 2.0 / size.toFloat()
+    var pixels = StringBuilder()
+    for y in 0 : size
+        var ci = y.toFloat() * inv - 1.0
+        var x = 0
+        while x < size
+            var bits = 0
+            for b in 0 : 8
+                if inSet((x + b).toFloat() * inv - 1.5, ci)
+                    bits = bits | (0x80 >> b)
+            pixels.appendChar(bits)
+            x += 8
+    print("P4\n${size} ${size}")
+    print(Hash.md5(pixels.toString()))

@@ -1,0 +1,109 @@
+# Least-recently-used cache: a key -> slot map plus a doubly linked list
+# kept in index arrays. An evicted slot is reused for the new key.
+class LRU
+    var size: int
+    var slots: HashMap(int, int)
+    var keys: List(int)
+    var values: List(int)
+    var prev: List(int)
+    var next: List(int)
+    var head: int        # least recently used, -1 when empty
+    var tail: int        # most recently used
+    var used: int
+
+    cue init(size: int)
+        .size = size
+        .slots = HashMap(int, int)()
+        .keys = List(int)()
+        .values = List(int)()
+        .prev = List(int)()
+        .next = List(int)()
+        for i in 0 : size
+            .keys.add(0)
+            .values.add(0)
+            .prev.add(-1)
+            .next.add(-1)
+        .head = -1
+        .tail = -1
+        .used = 0
+
+    def unlink(s: int)
+        var p = .prev[s]
+        var n = .next[s]
+        if p >= 0
+            .next[p] = n
+        else
+            .head = n
+        if n >= 0
+            .prev[n] = p
+        else
+            .tail = p
+
+    def append(s: int)
+        .prev[s] = .tail
+        .next[s] = -1
+        if .tail >= 0
+            .next[.tail] = s
+        else
+            .head = s
+        .tail = s
+
+    def get(key: int): bool
+        if .slots.get(key) as s
+            .unlink(s)
+            .append(s)
+            return true
+        return false
+
+    def put(key: int, value: int)
+        if .slots.get(key) as s
+            .values[s] = value
+            .unlink(s)
+            .append(s)
+            return
+        var slot = .used
+        if .used == .size
+            slot = .head
+            .slots.remove(.keys[slot])
+            .unlink(slot)
+        else
+            .used += 1
+        .keys[slot] = key
+        .values[slot] = value
+        .slots.set(key, slot)
+        .append(slot)
+
+class Lcg
+    var seed: int
+
+    cue init(seed: int)
+        .seed = seed
+
+    def next(): int
+        .seed = (1103515245 * .seed + 12345) % 2147483648
+        return .seed
+
+def main()
+    var args = sys.args()
+    var size = 100
+    var n = 1000
+    if args.count() > 1
+        size = args[1].toInt()
+    if args.count() > 2
+        n = args[2].toInt()
+    var mod = size * 10
+    var rng0 = Lcg(0)
+    var rng1 = Lcg(1)
+    var lru = LRU(size)
+    var hit = 0
+    var missed = 0
+    for i in 0 : n
+        var n0 = rng0.next() % mod
+        lru.put(n0, n0)
+        var n1 = rng1.next() % mod
+        if lru.get(n1)
+            hit += 1
+        else
+            missed += 1
+    print(hit)
+    print(missed)

@@ -1,0 +1,62 @@
+const WIDTH = 60
+const ALU = "GGCCGGGCGCGGTGGCTCACGCCTGTAATCCCAGCACTTTGGGAGGCCGAGGCGGGCGGATCACCTGAGGTCAGGAGTTCGAGACCAGCCTGGCCAACATGGTGAAACCCCGTCTCTACTAAAAATACAAAAATTAGCCGGGCGTGGTGGCGCGCGCCTGTAATCCCAGCTACTCGGGAGGCTGAGGCAGGAGAATCGCTTGAACCCGGGAGGCGGAGGTTGCAGTGAGCCGAGATCGCGCCACTGCACTCCAGCCTGGGCGACAGAGCGAGACTCCGTCTCAAAAA"
+
+class Rng
+    var seed: int
+
+    cue init()
+        .seed = 42
+
+    def next(): float
+        .seed = (.seed * 3877 + 29573) % 139968
+        return .seed.toFloat() / 139968.0
+
+def repeatFasta(src: str, n: int)
+    var r = src.len
+    var s = src + src
+    var out = StringBuilder()
+    var pos = 0
+    var left = n
+    while left > 0
+        var k = Math.min(WIDTH, left)
+        out.append(s[pos .. pos + k])
+        out.append("\n")
+        pos = (pos + k) % r
+        left -= k
+    sys.writeStdout(out.toString())
+
+def randomFasta(chars: str, probs: List(float), n: int, rng: Rng)
+    # Cumulative probabilities, summed in table order.
+    var cumulative = List(float)()
+    var total = 0.0
+    for p in probs
+        total += p
+        cumulative.add(total)
+    var count = cumulative.count()
+
+    var out = StringBuilder()
+    var left = n
+    while left > 0
+        var k = Math.min(WIDTH, left)
+        for c in 0 : k
+            var x = rng.next()
+            var i = 0
+            while i < count - 1 and cumulative[i] <= x
+                i += 1
+            out.appendChar(chars[i])
+        out.append("\n")
+        left -= k
+    sys.writeStdout(out.toString())
+
+def main()
+    var args = sys.args()
+    var n = 1000
+    if args.count() > 1
+        n = args[1].toInt()
+    var rng = Rng()
+    print(">ONE Homo sapiens alu")
+    repeatFasta(ALU, n * 2)
+    print(">TWO IUB ambiguity codes")
+    randomFasta("acgtBDHKMNRSVWY", [0.27, 0.12, 0.12, 0.27, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02], n * 3, rng)
+    print(">THREE Homo sapiens frequency")
+    randomFasta("acgt", [0.3029549426680, 0.1979883004921, 0.1975473066391, 0.3015094502008], n * 5, rng)

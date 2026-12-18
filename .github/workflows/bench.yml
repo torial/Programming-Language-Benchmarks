@@ -61,6 +61,7 @@ jobs:
             v,
             wasm,
             # wren,
+            zebra,
             zig,
           ]
     steps:
@@ -209,6 +210,9 @@ jobs:
       - name: Install v
         if: matrix.lang == 'v'
         run: ./.github/v.sh
+      - name: Install zebra
+        if: matrix.lang == 'zebra'
+        run: ./.github/zebra.sh
       - name: Install deno
         if: matrix.lang == 'typescript' || matrix.lang == 'wasm'
         run: ./.github/deno.sh

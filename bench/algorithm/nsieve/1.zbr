@@ -1,0 +1,21 @@
+def nsieve(n: int)
+    var flags = List(bool)()
+    for k in 0 : n
+        flags.add(true)
+    var count = 0
+    for i in 2 : n
+        if flags[i]
+            count += 1
+            var j = i * 2
+            while j < n
+                flags[j] = false
+                j += i
+    print("Primes up to " + n.toString().padLeft(8, " ") + " " + count.toString().padLeft(8, " "))
+
+def main()
+    var args = sys.args()
+    var n = 4
+    if args.count() > 1
+        n = args[1].toInt()
+    for i in 0 : 3
+        nsieve(10000 << (n - i))
