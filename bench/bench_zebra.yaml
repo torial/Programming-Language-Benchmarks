@@ -15,9 +15,11 @@ problems:
   - name: spectral-norm
     source:
       - 1.zbr
+      - 2.zbr
   - name: fannkuch-redux
     source:
       - 1.zbr
+      - 2.zbr
   - name: fasta
     source:
       - 1.zbr
@@ -38,8 +40,9 @@ environments:
     version: latest
     include:
     # Zebra emits Zig and builds it with the Zig its release bundles; these two
-    # steps are what `zebra --release` runs, with -mcpu matching the other entries.
-    build: zebra --release --emit-zig --output-dir zout app.zbr && zig build-exe zout/app.zig -OReleaseFast -fsingle-threaded -lc -mcpu=broadwell -femit-bin=app
+    # steps are what `zebra --release` runs (a multi-threaded build), with -mcpu
+    # matching the other entries. 2.zbr programs use a ThreadPool.
+    build: zebra --release --emit-zig --output-dir zout app.zbr && zig build-exe zout/app.zig -OReleaseFast -lc -mcpu=broadwell -femit-bin=app
     after_build:
       - mv app out
     out_dir: out

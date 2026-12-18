@@ -1,0 +1,72 @@
+# Spectral norm, multi-threaded: each matrix-vector product splits its rows into one block
+# per worker. Workers write disjoint entries of one shared List, and pool.wait() orders
+# those writes before the next product reads them.
+# Zebra has no CPU-count call yet, so the worker count is the runners' 4 cores.
+const WORKERS = 4
+
+def evalA(i: int, j: int): float
+    return ((i + j) * (i + j + 1) / 2 + i + 1).toFloat()
+
+def timesRows(v: List(float), u: List(float), lo: int, hi: int, transposed: bool)
+    var n = u.count()
+    for i in lo : hi
+        var a = 0.0
+        if transposed
+            for j in 0 : n
+                a += u[j] / evalA(j, i)
+        else
+            for j in 0 : n
+                a += u[j] / evalA(i, j)
+        v[i] = a
+
+def ones(n: int): List(float)
+    var xs = List(float)()
+    for k in 0 : n
+        xs.add(1.0)
+    return xs
+
+def main()
+    var args = sys.args()
+    var n = 100
+    if args.count() > 1
+        n = args[1].toInt()
+    var pool = ThreadPool(WORKERS)
+    var u = ones(n)
+    var v = ones(n)
+    var tmp = ones(n)
+    var block = (n + WORKERS - 1) / WORKERS
+    # Ten rounds of u -> tmp -> v -> tmp -> u; each product waits for the one before it.
+    # (Submitted here rather than from a helper that takes the pool: #100.)
+    for step in 0 : 40
+        var src = u
+        var dst = tmp
+        var transposed = step % 2 == 1
+        if step % 4 == 1
+            src = tmp
+            dst = v
+        else if step % 4 == 2
+            src = v
+            dst = tmp
+        else if step % 4 == 3
+            src = tmp
+            dst = u
+        for w in 0 : WORKERS
+            var lo = w * block
+            var hi = Math.min(n, lo + block)
+            if lo < hi
+                pool.submit(def()
+                    capture
+                        var dst: List(float) = dst
+                        var src: List(float) = src
+                        var lo: int = lo
+                        var hi: int = hi
+                        var transposed: bool = transposed
+                    timesRows(dst, src, lo, hi, transposed)
+                )
+        pool.wait()
+    var vBv = 0.0
+    var vv = 0.0
+    for i in 0 : n
+        vBv += u[i] * v[i]
+        vv += v[i] * v[i]
+    print("${Math.sqrt(vBv / vv):.9f}")

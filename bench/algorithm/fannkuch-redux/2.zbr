@@ -1,0 +1,119 @@
+# Fannkuch-redux, multi-threaded: the n! permutations are split into index ranges, one task
+# per range. A task jumps to its first permutation through the factorial number system, then
+# walks its range in the usual counting order. A permutation's checksum sign is the parity of
+# its global index, so the per-task sums add up to the sequential checksum exactly.
+# Zebra has no CPU-count call yet (#101), so the worker count is the runners' 4 cores.
+const WORKERS = 4
+
+def countFlips(perm1: List(int), perm: List(int), n: int): int
+    for i in 0 : n
+        perm[i] = perm1[i]
+    var flips = 0
+    var k = perm[0]
+    while k != 0
+        var lo = 0
+        var hi = k
+        while lo < hi
+            var t = perm[lo]
+            perm[lo] = perm[hi]
+            perm[hi] = t
+            lo += 1
+            hi -= 1
+        flips += 1
+        k = perm[0]
+    return flips
+
+# Permutations [start, stop) of 0..n-1; writes checksum and max flips to results[2*slot], [2*slot+1].
+def fannkuchRange(n: int, start: int, stop: int, fact: List(int), results: List(int), slot: int)
+    var perm1 = List(int)()
+    var perm = List(int)()
+    var tmp = List(int)()
+    var count = List(int)()
+    for i in 0 : n
+        perm1.add(i)
+        perm.add(0)
+        tmp.add(0)
+        count.add(0)
+    # Unrank `start`: digit d of the factorial base rotates the first i + 1 entries by d.
+    var idx = start
+    var i = n - 1
+    while i > 0
+        var d = idx / fact[i]
+        idx = idx % fact[i]
+        count[i] = d
+        for j in 0 : n
+            tmp[j] = perm1[j]
+        for j in 0 : i + 1
+            if j + d <= i
+                perm1[j] = tmp[j + d]
+            else
+                perm1[j] = tmp[j + d - i - 1]
+        i -= 1
+    var checksum = 0
+    var maxFlips = 0
+    for k in start : stop
+        var flips = countFlips(perm1, perm, n)
+        if flips > maxFlips
+            maxFlips = flips
+        if k % 2 == 0
+            checksum += flips
+        else
+            checksum -= flips
+        if k + 1 < stop
+            # Next permutation: swap the first two, then carry through the counters.
+            var first = perm1[1]
+            perm1[1] = perm1[0]
+            perm1[0] = first
+            var c = 1
+            count[c] += 1
+            while count[c] > c
+                count[c] = 0
+                c += 1
+                var newFirst = perm1[1]
+                for j in 0 : c
+                    perm1[j] = perm1[j + 1]
+                perm1[c] = first
+                first = newFirst
+                count[c] += 1
+    results[2 * slot] = checksum
+    results[2 * slot + 1] = maxFlips
+
+def main()
+    var args = sys.args()
+    var n = 7
+    if args.count() > 1
+        n = args[1].toInt()
+    var fact = List(int)()
+    fact.add(1)
+    for i in 1 : n + 1
+        fact.add(fact[i - 1] * i)
+    var total = fact[n]
+    var tasks = WORKERS * 8
+    if total < tasks
+        tasks = 1
+    var block = (total + tasks - 1) / tasks
+    var results = List(int)()
+    for t in 0 : 2 * tasks
+        results.add(0)
+    var pool = ThreadPool(WORKERS)
+    for t in 0 : tasks
+        var start = t * block
+        var stop = Math.min(total, start + block)
+        if start < stop
+            pool.submit(def()
+                capture
+                    var n: int = n
+                    var start: int = start
+                    var stop: int = stop
+                    var fact: List(int) = fact
+                    var results: List(int) = results
+                    var t: int = t
+                fannkuchRange(n, start, stop, fact, results, t)
+            )
+    pool.wait()
+    var checksum = 0
+    var maxFlips = 0
+    for t in 0 : tasks
+        checksum += results[2 * t]
+        maxFlips = Math.max(maxFlips, results[2 * t + 1])
+    print("${checksum}\nPfannkuchen(${n}) = ${maxFlips}")
