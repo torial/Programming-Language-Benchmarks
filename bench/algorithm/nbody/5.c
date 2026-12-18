@@ -7,6 +7,7 @@
  * translated in ANSI C by Francesco Massei
  */
 
+#include <emmintrin.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -85,7 +86,7 @@ static void advance(int q) {
         tsquare = __builtin_ia32_haddpd(dxdy * dxdy, dz00 * dz00);
         /* dx*dx+dy*dy+dz*dz | dx*dx+dy*dy+dz*dz */
         distance2 = __builtin_ia32_haddpd(tsquare, tsquare);
-        magmag = dtdt / (__builtin_ia32_sqrtpd(distance2) * distance2);
+        magmag = dtdt / ((v2df)_mm_sqrt_pd((__m128d)distance2) * distance2);
         dxdy *= magmag;
         dz00 *= magmag;
         b->vxvy -= dxdy * b2->massmass;
@@ -122,7 +123,7 @@ static double energy() {
       /* b->mass*(vx*vx + vy*vy) | b->mass*(vz*vz + 0*0) */
       distance = __builtin_ia32_haddpd(dxdy * dxdy, dz00 * dz00);
       distance =
-          __builtin_ia32_sqrtpd(__builtin_ia32_haddpd(distance, distance));
+          (v2df)_mm_sqrt_pd((__m128d)__builtin_ia32_haddpd(distance, distance));
       e -= (b->massmass * b2->massmass) / distance;
     }
   }

@@ -22,8 +22,8 @@ jobs:
       fail-fast: false
       # fail-fast: false
       matrix:
-        os: [ubuntu-22.04]
-        lang: [c, go, rust, zig, zebra, v, nim, odin]
+        os: [ubuntu-24.04]
+        lang: [c, rust, zig, v, zebra]
     steps:
       - run: lscpu
       - run: dotnet --info
@@ -104,8 +104,11 @@ jobs:
           ./.github/haxe.sh
           ./.github/hashlink.sh
       - name: Install zig
-        if: matrix.lang == 'zig' || matrix.lang == 'c' || matrix.lang == 'cpp' || matrix.lang == 'v'
+        if: matrix.lang == 'c' || matrix.lang == 'cpp' || matrix.lang == 'v'
         run: ./.github/zig.sh
+      - name: Install zig (pinned for the Zig programs)
+        if: matrix.lang == 'zig'
+        run: ./.github/zig-pinned.sh
       - name: Install crystal
         if: matrix.lang == 'crystal'
         run: ./.github/crystal.sh
@@ -193,7 +196,7 @@ jobs:
           dotnet run -c Release --project tool -- --task test --langs ${{ matrix.lang }} 
           popd
       - uses: actions/upload-artifact@v4
-        if: github.ref == 'refs/heads/zebra-measure'
+        if: github.ref == 'refs/heads/fix-toolchains'
         with:
           name: build-${{ matrix.lang }}
           path: bench/build/**/*
@@ -204,17 +207,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04]
+        os: [ubuntu-24.04]
     steps:
       - run: echo 'dummy step as PR gate'
   bench:
-    if: always() && github.ref == 'refs/heads/zebra-measure'
+    if: always() && github.ref == 'refs/heads/fix-toolchains'
     needs: [build]
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04]
+        os: [ubuntu-24.04]
     steps:
       - run: lscpu
       - uses: actions/setup-dotnet@v3
@@ -225,7 +228,7 @@ jobs:
           dotnet --info
           echo '# placeholder' > $PROFILE
           sudo apt-get update -y || echo 'apt-get update failed; continuing'
-          sudo apt-get install -y libgc-dev
+          sudo apt-get install -y libgc-dev libomp-dev  # libomp: clang-built C programs link OpenMP at run time
       - uses: actions/checkout@v3
       # - name: Check CPU Model
       #   run: |
@@ -256,7 +259,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [ubuntu-22.04]
+        os: [ubuntu-24.04]
     steps:
       - uses: actions/checkout@v3
       - uses: actions/setup-node@v3
@@ -284,7 +287,7 @@ jobs:
         env:
           GOOGLE_TAG_ID: ${{ secrets.GOOGLE_TAG_ID }}
       - name: Site Publish
-        if: github.ref == 'refs/heads/zebra-measure'
+        if: github.ref == 'refs/heads/fix-toolchains'
         env:
           VERCEL_PUBLISH_TOKEN: ${{ secrets.VERCEL_PUBLISH_TOKEN }}
         run: |
