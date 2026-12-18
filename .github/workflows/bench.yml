@@ -228,7 +228,7 @@ jobs:
           dotnet --info
           echo '# placeholder' > $PROFILE
           sudo apt-get update -y || echo 'apt-get update failed; continuing'
-          sudo apt-get install -y libgc-dev
+          sudo apt-get install -y libgc-dev libomp-dev  # libomp: clang-built C programs link OpenMP at run time
       - uses: actions/checkout@v3
       # - name: Check CPU Model
       #   run: |
