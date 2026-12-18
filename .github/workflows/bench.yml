@@ -3,14 +3,8 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+  # Fork-only: run by hand. Upstream runs this on push, PRs and a monthly schedule.
   workflow_dispatch:
-  merge_group:
-  schedule:
-    - cron: "0 0 1 * *"
 env:
   PROFILE: /tmp/.tmpprofile
   # https://doc.rust-lang.org/cargo/reference/profiles.html#incremental
