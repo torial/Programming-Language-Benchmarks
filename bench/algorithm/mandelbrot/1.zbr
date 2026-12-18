@@ -1,18 +1,28 @@
-# One pixel: 50 iterations of z = z^2 + c, checking |z| > 2 every 5.
-def inSet(cr: float, ci: float): bool
-    var zr = 0.0
-    var zi = 0.0
-    var tr = 0.0
-    var ti = 0.0
+# Mandelbrot, eight pixels at a time: one f64x8 vector holds the real parts of eight
+# neighbouring pixels, and every operation of z = z^2 + c runs on all eight lanes.
+# 50 iterations, checking |z| > 2 every 5, as the scalar program did.
+def mbrot8(cr: f64x8, ci: float): int
+    var civ: f64x8 = f64x8.splat(ci)
+    var zero: f64x8 = f64x8.splat(0.0)
+    var four: f64x8 = f64x8.splat(4.0)
+    var zr: f64x8 = zero
+    var zi: f64x8 = zero
+    var tr: f64x8 = zero
+    var ti: f64x8 = zero
+    # 1.0 in a lane while that pixel has not escaped; a pixel that escapes stays escaped.
+    var alive: f64x8 = f64x8.splat(1.0)
     for outer in 0 : 10
         for inner in 0 : 5
-            zi = (zr + zr) * zi + ci
+            zi = (zr + zr) * zi + civ
             zr = tr - ti + cr
             tr = zr * zr
             ti = zi * zi
-        if tr + ti > 4.0
-            return false
-    return true
+        alive = (tr + ti > four).select(zero, alive)
+        if alive.sum() == 0.0
+            return 0
+    # One bit per pixel, the leftmost pixel in the high bit.
+    var weights: f64x8 = f64x8(128.0, 64.0, 32.0, 16.0, 8.0, 4.0, 2.0, 1.0)
+    return (alive * weights).sum().toInt()
 
 def main()
     var args = sys.args()
@@ -21,16 +31,16 @@ def main()
         size = args[1].toInt()
     size = (size + 7) / 8 * 8
     var inv = 2.0 / size.toFloat()
+    var xs = List(float)()
+    xs.reserve(size)
+    for x in 0 : size
+        xs.add(x.toFloat() * inv - 1.5)
     var pixels = StringBuilder()
     for y in 0 : size
         var ci = y.toFloat() * inv - 1.0
         var x = 0
         while x < size
-            var bits = 0
-            for b in 0 : 8
-                if inSet((x + b).toFloat() * inv - 1.5, ci)
-                    bits = bits | (0x80 >> b)
-            pixels.appendChar(bits)
+            pixels.appendChar(mbrot8(f64x8.load(xs, x), ci))
             x += 8
     print("P4\n${size} ${size}")
     print(Hash.md5(pixels.toString()))
