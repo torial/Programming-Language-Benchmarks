@@ -23,7 +23,7 @@ jobs:
       # fail-fast: false
       matrix:
         os: [ubuntu-24.04]
-        lang: [c, rust, zig, v, zebra]
+        lang: [c, go, rust, zig, zebra, v, nim, odin]
     steps:
       - run: lscpu
       - run: dotnet --info
@@ -196,7 +196,7 @@ jobs:
           dotnet run -c Release --project tool -- --task test --langs ${{ matrix.lang }} 
           popd
       - uses: actions/upload-artifact@v4
-        if: github.ref == 'refs/heads/fix-toolchains'
+        if: github.ref == 'refs/heads/zebra-measure'
         with:
           name: build-${{ matrix.lang }}
           path: bench/build/**/*
@@ -211,7 +211,7 @@ jobs:
     steps:
       - run: echo 'dummy step as PR gate'
   bench:
-    if: always() && github.ref == 'refs/heads/fix-toolchains'
+    if: always() && github.ref == 'refs/heads/zebra-measure'
     needs: [build]
     runs-on: ${{ matrix.os }}
     strategy:
@@ -287,7 +287,7 @@ jobs:
         env:
           GOOGLE_TAG_ID: ${{ secrets.GOOGLE_TAG_ID }}
       - name: Site Publish
-        if: github.ref == 'refs/heads/fix-toolchains'
+        if: github.ref == 'refs/heads/zebra-measure'
         env:
           VERCEL_PUBLISH_TOKEN: ${{ secrets.VERCEL_PUBLISH_TOKEN }}
         run: |
