@@ -19,7 +19,7 @@ jobs:
   build:
     runs-on: ${{ matrix.os }}
     strategy:
-      fail-fast: true
+      fail-fast: false
       # fail-fast: false
       matrix:
         os: [ubuntu-22.04]
@@ -202,7 +202,7 @@ jobs:
     needs: [build]
     runs-on: ${{ matrix.os }}
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
         os: [ubuntu-22.04]
     steps:
@@ -212,7 +212,7 @@ jobs:
     needs: [build]
     runs-on: ${{ matrix.os }}
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
         os: [ubuntu-22.04]
     steps:
