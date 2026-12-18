@@ -1,16 +1,22 @@
-def nsieve(n: int)
-    var flags = List(bool)()
-    for k in 0 : n
-        flags.add(true)
+# Sieve of Eratosthenes, three sizes. Each sieve's flags live in a scoped arena, so the
+# memory is returned when the sieve is done rather than at the end of the program.
+def nsieve(n: int): int
     var count = 0
-    for i in 2 : n
-        if flags[i]
-            count += 1
-            var j = i * 2
-            while j < n
-                flags[j] = false
-                j += i
-    print("Primes up to " + n.toString().padLeft(8, " ") + " " + count.toString().padLeft(8, " "))
+    if n < 3
+        return 0
+    allocate Arena()
+        var flags = List(bool)()
+        flags.reserve(n)
+        for k in 0 : n
+            flags.add(true)
+        for i in 2 : n
+            if flags[i]
+                count += 1
+                var j = i * 2
+                while j < n
+                    flags[j] = false
+                    j += i
+    return count
 
 def main()
     var args = sys.args()
@@ -18,4 +24,6 @@ def main()
     if args.count() > 1
         n = args[1].toInt()
     for i in 0 : 3
-        nsieve(10000 << (n - i))
+        var m = 10000 << (n - i)
+        var count = nsieve(m)
+        print("Primes up to " + m.toString().padLeft(8, " ") + " " + count.toString().padLeft(8, " "))

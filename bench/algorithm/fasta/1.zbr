@@ -11,6 +11,12 @@ class Rng
         .seed = (.seed * 3877 + 29573) % 139968
         return .seed.toFloat() / 139968.0
 
+# Output goes out in blocks of about 64 KiB; the builder keeps its buffer between blocks.
+def flushIfFull(out: StringBuilder)
+    if out.len() >= 65536
+        sys.writeStdout(out.toString())
+        out.clear()
+
 def repeatFasta(src: str, n: int)
     var r = src.len
     var s = src + src
@@ -23,6 +29,7 @@ def repeatFasta(src: str, n: int)
         out.append("\n")
         pos = (pos + k) % r
         left -= k
+        flushIfFull(out)
     sys.writeStdout(out.toString())
 
 def randomFasta(chars: str, probs: List(float), n: int, rng: Rng)
@@ -46,6 +53,7 @@ def randomFasta(chars: str, probs: List(float), n: int, rng: Rng)
             out.appendChar(chars[i])
         out.append("\n")
         left -= k
+        flushIfFull(out)
     sys.writeStdout(out.toString())
 
 def main()
