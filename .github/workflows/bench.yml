@@ -23,47 +23,7 @@ jobs:
       # fail-fast: false
       matrix:
         os: [ubuntu-22.04]
-        lang: [
-            acton,
-            c,
-            chapel,
-            codon,
-            cpp,
-            csharp,
-            crystal,
-            d,
-            dart,
-            # elixir,
-            # fortran,
-            go,
-            # hacklang,
-            # haskell,
-            haxe,
-            java,
-            javascript,
-            # julia,
-            kotlin,
-            # lisp,
-            lua,
-            # nelua,
-            nim,
-            ocaml,
-            odin,
-            perl,
-            php,
-            # pony,
-            python,
-            # racket,
-            ruby,
-            rust,
-            swift,
-            typescript,
-            v,
-            wasm,
-            # wren,
-            zebra,
-            zig,
-          ]
+        lang: [c, go, rust, zig, zebra, v, nim, odin]
     steps:
       - run: lscpu
       - run: dotnet --info
@@ -233,7 +193,7 @@ jobs:
           dotnet run -c Release --project tool -- --task test --langs ${{ matrix.lang }} 
           popd
       - uses: actions/upload-artifact@v4
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/zebra-measure'
         with:
           name: build-${{ matrix.lang }}
           path: bench/build/**/*
@@ -248,7 +208,7 @@ jobs:
     steps:
       - run: echo 'dummy step as PR gate'
   bench:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/zebra-measure'
     needs: [build]
     runs-on: ${{ matrix.os }}
     strategy:
@@ -265,6 +225,7 @@ jobs:
           dotnet --info
           echo '# placeholder' > $PROFILE
           sudo apt-get update -y
+          sudo apt-get install -y libgc-dev
       - uses: actions/checkout@v3
       # - name: Check CPU Model
       #   run: |
@@ -272,41 +233,6 @@ jobs:
       #     pushd bench
       #     dotnet run -c Release --project tool -- --task checkcpu
       #     popd
-      - run: ./.github/acton.sh
-      - run: ./.github/codon.sh
-      - run: ./.github/clang.sh
-      - run: ./.github/crystal.sh
-      - run: ./.github/dotnet.sh
-      # - run: ./.github/graalvm.sh
-      # - run: ./.github/graalvm-node.sh
-      - run: ./.github/bun.sh
-      # - run: ./.github/truffleruby.sh
-      - run: ./.github/wasm.sh
-      # - run: ./.github/fortran.sh
-      - uses: julia-actions/setup-julia@v1
-      - run: ./.github/lua.sh
-      # - run: ./.github/racket.sh
-      - run: ./.github/hashlink.sh
-      # - run: ./.github/hhvm.sh
-      # - run: ./.github/dart.sh
-      - uses: shogo82148/actions-setup-perl@v1
-        with:
-          perl-version: "5"
-          multi-thread: true
-      - name: Install PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: "8.2"
-          coverage: none
-      - uses: actions/setup-python@v4
-        with:
-          python-version: "3.x"
-          check-latest: true
-      - run: ./.github/python.sh
-      - uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: 3 # Not needed with a .ruby-version file
-          bundler-cache: true # runs 'bundle install' and caches installed gems automatically
       - uses: actions/download-artifact@v4
         with:
           pattern: build-*
@@ -325,7 +251,7 @@ jobs:
           path: bench/build/_results/**/*
           if-no-files-found: error
   publish:
-    if: github.ref == 'refs/heads/main'
+    if: false
     needs: [bench]
     runs-on: ${{ matrix.os }}
     strategy:
@@ -358,7 +284,7 @@ jobs:
         env:
           GOOGLE_TAG_ID: ${{ secrets.GOOGLE_TAG_ID }}
       - name: Site Publish
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/zebra-measure'
         env:
           VERCEL_PUBLISH_TOKEN: ${{ secrets.VERCEL_PUBLISH_TOKEN }}
         run: |
