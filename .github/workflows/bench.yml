@@ -34,7 +34,7 @@ jobs:
         run: |
           echo '# placeholder' > $PROFILE
           dotnet --info
-          sudo apt-get update -y
+          sudo apt-get update -y || echo 'apt-get update failed; continuing'
       - uses: actions/checkout@v3
         with:
           submodules: recursive
@@ -208,7 +208,7 @@ jobs:
     steps:
       - run: echo 'dummy step as PR gate'
   bench:
-    if: github.ref == 'refs/heads/zebra-measure'
+    if: always() && github.ref == 'refs/heads/zebra-measure'
     needs: [build]
     runs-on: ${{ matrix.os }}
     strategy:
@@ -224,7 +224,7 @@ jobs:
         run: |
           dotnet --info
           echo '# placeholder' > $PROFILE
-          sudo apt-get update -y
+          sudo apt-get update -y || echo 'apt-get update failed; continuing'
           sudo apt-get install -y libgc-dev
       - uses: actions/checkout@v3
       # - name: Check CPU Model
