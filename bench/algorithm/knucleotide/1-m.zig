@@ -29,7 +29,7 @@ const Code = struct {
     }
 
     pub fn toString(self: Code, frame: usize) ![]const u8 {
-        var result: std.ArrayList(u8) = .{};
+        var result: std.ArrayList(u8) = .empty;
         var code = self.data;
         for (0..frame) |_| {
             const c: u8 = switch (@as(u2, @truncate(code))) {
@@ -47,12 +47,8 @@ const Code = struct {
 };
 
 pub fn readInput() ![]const u8 {
-    const args = try std.process.argsAlloc(gpa);
-    defer std.process.argsFree(gpa, args);
-    const file_name = if (args.len > 1) args[1] else "25000_in";
-    var file = try std.fs.cwd().openFile(file_name, .{});
-        defer file.close();
-        var whole = try file.readToEndAlloc(gpa, std.math.maxInt(u32));
+    const file_name = print.arg(1) orelse "25000_in";
+    var whole = try std.Io.Dir.cwd().readFileAlloc(print.io, file_name, gpa, .limited(std.math.maxInt(u32)));
         // find after third header line starting with '>' then the end of that line
         var gt_count: u8 = 0;
         var i: usize = 0;
@@ -165,7 +161,9 @@ fn genMaps(seq: []const u8, frame: usize, maps: []Map) !void {
     try runInParallel(maps.len, seq.len - (frame - 1), genMap, .{seq, frame, maps});
 }
 
-pub fn main() !void {
+pub fn main(init: std.process.Init) !void {
+    print.init(init);
+    defer print.flush();
     const seq = try readInput();
     const task_count = try std.Thread.getCpuCount();
     const maps = try gpa.alloc(Map, task_count);

@@ -29,7 +29,7 @@ const Code = struct {
     }
 
     pub fn toString(self: Code, frame: usize) ![]const u8 {
-        var result: std.ArrayList(u8) = .{};
+        var result: std.ArrayList(u8) = .empty;
         var code = self.data;
         var i: usize = 0;
         while (i < frame) : (i += 1) {
@@ -49,12 +49,8 @@ const Code = struct {
 };
 
 pub fn readInput() ![]const u8 {
-    const args = try std.process.argsAlloc(global_allocator);
-    defer std.process.argsFree(global_allocator, args);
-    const file_name = if (args.len > 1) args[1] else "25000_in";
-    var file = try std.fs.cwd().openFile(file_name, .{});
-    defer file.close();
-    var whole = try file.readToEndAlloc(global_allocator, std.math.maxInt(u32));
+    const file_name = print.arg(1) orelse "25000_in";
+    var whole = try std.Io.Dir.cwd().readFileAlloc(print.io, file_name, global_allocator, .limited(std.math.maxInt(u32)));
     // find after third header line starting with '>' then the end of that line
     var gt_count: u8 = 0;
     var i: usize = 0;
@@ -136,7 +132,7 @@ const CountCode = struct {
 };
 
 fn printMap(self: usize, map: Map) !void {
-    var v: std.ArrayList(CountCode) = .{};
+    var v: std.ArrayList(CountCode) = .empty;
     defer v.deinit(global_allocator);
     var iter = map.iterator();
     var total: u64 = 0;
@@ -164,7 +160,9 @@ fn printOcc(s: []const u8, map: *Map) !void {
     try print.printFmt("{}\t{s}\n", .{ count, s });
 }
 
-pub fn main() !void {
+pub fn main(init: std.process.Init) !void {
+    print.init(init);
+    defer print.flush();
     const occs = [_][]const u8{
         "GGT",
         "GGTA",

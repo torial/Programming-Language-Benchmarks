@@ -8,7 +8,9 @@ const AutoContext = std.hash_map.AutoContext;
 const global_allocator = std.heap.c_allocator;
 
 
-pub fn main() !void {
+pub fn main(init: std.process.Init) !void {
+    print.init(init);
+    defer print.flush();
     const args = try get_args();
     const size = args[0];
     const n = args[1];
@@ -34,12 +36,8 @@ pub fn main() !void {
 }
 
 fn get_args() ![2]u32 {
-    var arg_it = std.process.args();
-    _ = arg_it.skip();
-    var arg = arg_it.next() orelse return [_]u32{ 100, 100 };
-    const size = try std.fmt.parseInt(u32, arg, 10);
-    arg = arg_it.next() orelse return [_]u32{ size, 100 };
-    const n = try std.fmt.parseInt(u32, arg, 10);
+    const size = try print.argInt(u32, 1, 100);
+    const n = try print.argInt(u32, 2, 100);
     return [_]u32{ size, n };
 }
 

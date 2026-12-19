@@ -7,8 +7,9 @@ const MIN_DEPTH = 4;
 
 const global_allocator = std.heap.c_allocator;
 
-pub fn main() !void {
-    // Zig 0.15: avoid std.io stdout writer; use a small fmt+write helper to stdout.
+pub fn main(init: std.process.Init) !void {
+    print.init(init);
+    defer print.flush();
     const n = try get_n();
     const max_depth = @max(MIN_DEPTH + 2, n);
     {
@@ -37,9 +38,7 @@ pub fn main() !void {
 }
 
 fn get_n() !usize {
-    var arg_it = std.process.args();
-    _ = arg_it.skip();
-    const arg = arg_it.next() orelse return 10;
+    const arg = print.arg(1) orelse return 10;
     return @as(usize, @intCast(try std.fmt.parseInt(u32, arg, 10)));
 }
 

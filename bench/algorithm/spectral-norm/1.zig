@@ -37,7 +37,9 @@ fn eval_ata_times_u(atau: []f64, u: []const f64, scratch: []f64) void {
     eval_a_times_u(true, atau, scratch);
 }
 
-pub fn main() !void {
+pub fn main(init: std.process.Init) !void {
+    print.init(init);
+    defer print.flush();
     const n = try get_n();
 
     const u = try global_allocator.alloc(f64, n);
@@ -67,11 +69,5 @@ pub fn main() !void {
 }
 
 fn get_n() !usize {
-    const args = try std.process.argsAlloc(global_allocator);
-    defer std.process.argsFree(global_allocator, args);
-    if (args.len > 1) {
-        return try std.fmt.parseInt(usize, args[1], 10);
-    } else {
-        return 100;
-    }
+    return try print.argInt(usize, 1, 100);
 }

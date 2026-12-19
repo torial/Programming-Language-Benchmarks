@@ -108,7 +108,9 @@ var solar_bodies = [_]Body{
     },
 };
 
-pub fn main() !void {
+pub fn main(init: std.process.Init) !void {
+    print.init(init);
+    defer print.flush();
     const steps = try getSteps();
 
     offsetMomentum(&solar_bodies);
@@ -120,8 +122,6 @@ pub fn main() !void {
 }
 
 fn getSteps() !usize {
-    var arg_it = std.process.args();
-    _ = arg_it.skip();
-    const arg = arg_it.next() orelse return 1000;
+    const arg = print.arg(1) orelse return 1000;
     return try std.fmt.parseInt(usize, arg, 10);
 }

@@ -1,4 +1,3 @@
 *
 !.gitignore
-!build.zig
 !print.zig

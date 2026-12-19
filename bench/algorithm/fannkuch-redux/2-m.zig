@@ -119,7 +119,9 @@ fn pfannkuchenStats(first: usize, last: usize, n: u8, res: *Stats) void {
     _ = @atomicRmw(i32, &res.checksum, .Add, stats.checksum, .seq_cst);
 }
 
-pub fn main() !void {
+pub fn main(init: std.process.Init) !void {
+    print.init(init);
+    defer print.flush();
     const n = try get_n();
 
     var tasks_buf: [64]std.Thread = undefined;
@@ -134,8 +136,6 @@ pub fn main() !void {
 
 
 fn get_n() !u8 {
-    var arg_it = std.process.args();
-    _ = arg_it.skip();
-    const arg = arg_it.next() orelse return 10;
+    const arg = print.arg(1) orelse return 10;
     return try std.fmt.parseInt(u8, arg, 10);
 }

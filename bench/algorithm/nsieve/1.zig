@@ -22,7 +22,9 @@ fn nsieve(n: usize) !void {
     try print.printFmt("Primes up to {d:8} {d:8}\n", .{ n, count });
 }
 
-pub fn main() !void {
+pub fn main(init: std.process.Init) !void {
+    print.init(init);
+    defer print.flush();
     const n = try get_n();
     var i: u6 = 0;
     while (i < 3) : (i += 1) {
@@ -32,11 +34,5 @@ pub fn main() !void {
 }
 
 fn get_n() !u6 {
-    const args = try std.process.argsAlloc(global_allocator);
-    defer std.process.argsFree(global_allocator, args);
-    if (args.len > 1) {
-        return try std.fmt.parseInt(u6, args[1], 10);
-    } else {
-        return 4;
-    }
+    return try print.argInt(u6, 1, 4);
 }
