@@ -1,4 +1,6 @@
 lang: python
+# Fork-only: only the problems the Zebra page shows (Zebra has a program for them);
+# dropped here: pidigits, edigits, regex-redux, coro-prime-sieve, http-server, secp256k1.
 problems:
   - name: helloworld
     source:
@@ -7,12 +9,6 @@ problems:
     source:
       - 1.py
   - name: merkletrees
-    source:
-      - 1.py
-  - name: pidigits
-    source:
-      - 4.py
-  - name: edigits
     source:
       - 1.py
   - name: spectral-norm
@@ -25,9 +21,6 @@ problems:
   - name: knucleotide
     source:
       - 3.py
-  - name: regex-redux
-    source:
-      - 1.py
   - name: nbody
     source:
       - 1.py
@@ -35,13 +28,6 @@ problems:
   - name: json-serde
     source:
       - 1.py
-  - name: coro-prime-sieve
-    source:
-      - 1.py
-  - name: http-server
-    source:
-      - 1.py
-      # - 2.py
   - name: nsieve
     source:
       - 1.py
@@ -50,9 +36,6 @@ problems:
     source:
       - 1.py
       - 2.py
-  - name: secp256k1
-    source:
-      - 1.py
 source_rename_to: app.py
 environments:
   - os: linux
@@ -82,6 +65,7 @@ environments:
     runtime_included: false
     force_check_child_processes: true
   - os: linux
+    enabled: false # fork-only: CPython alone
     compiler: pypy
     version: 3
     docker: pypy:3-slim
@@ -95,6 +79,7 @@ environments:
     run_cmd: pypy/bin/pypy3 -OO app.pyc
     force_check_child_processes: true
   - os: linux
+    enabled: false # fork-only: CPython alone
     compiler: pyston
     version: latest
     runtime_version_parameter: --version

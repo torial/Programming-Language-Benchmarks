@@ -23,7 +23,7 @@ jobs:
       # fail-fast: false
       matrix:
         os: [ubuntu-24.04]
-        lang: [c, go, rust, zig, zebra, v, nim, odin]
+        lang: [c, go, rust, zig, zebra, v, nim, odin, python]
     steps:
       - run: lscpu
       - run: dotnet --info
@@ -237,6 +237,13 @@ jobs:
           sudo apt-get update -y || echo 'apt-get update failed; continuing'
           sudo apt-get install -y libgc-dev libomp-dev  # libomp: clang-built C programs link OpenMP at run time
       - uses: actions/checkout@v3
+      # Fork: CPython for the python entry (runtime_included: false). Same spec as the
+      # build job's, so the .pyc it compiled loads here.
+      - uses: actions/setup-python@v4
+        with:
+          python-version: "3.x"
+          check-latest: true
+      - run: python3 --version
       # - name: Check CPU Model
       #   run: |
       #     source $PROFILE
