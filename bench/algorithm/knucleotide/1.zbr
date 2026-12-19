@@ -1,0 +1,83 @@
+# k-nucleotide: read the third sequence (after ">THREE") of a FASTA file and count every
+# k-mer in it with a hash table: the frequencies of all 1- and 2-mers, then the counts of five
+# given patterns. A k-mer is packed two bits per nucleotide into an int key, as the Go and C
+# programs do: A=0 C=1 T=2 G=3, which is (byte >> 1) & 3 for upper or lower case.
+const LETTERS = "ACTG"
+
+class Freq
+    var mer: str
+    var count: int
+
+    cue init(mer: str, count: int)
+        .mer = mer
+        .count = count
+
+def readDna(path: str): str
+    var sb = StringBuilder()
+    var inThree = false
+    for line in File.read(path).lines()
+        if inThree
+            sb.append(line)
+        else if line.startsWith(">THREE")
+            inThree = true
+    return sb.toString()
+
+def code(b: byte): int
+    return (b.toInt() >> 1) & 3
+
+def countKmers(dna: str, k: int): HashMap(int, int)
+    var counts = HashMap(int, int)()
+    var mask = (1 << (2 * k)) - 1
+    var key = 0
+    for i in 0 : dna.len
+        key = ((key << 2) | code(dna[i])) & mask
+        if i >= k - 1
+            if counts.get(key) as c
+                counts.set(key, c + 1)
+            else
+                counts.set(key, 1)
+    return counts
+
+def decode(key: int, k: int): str
+    var sb = StringBuilder()
+    var i = k - 1
+    while i >= 0
+        sb.appendChar(LETTERS[(key >> (2 * i)) & 3])
+        i -= 1
+    return sb.toString()
+
+def encode(pattern: str): int
+    var key = 0
+    for i in 0 : pattern.len
+        key = (key << 2) | code(pattern[i])
+    return key
+
+def writeFrequencies(dna: str, k: int)
+    var counts = countKmers(dna, k)
+    var freqs = List(Freq)()
+    for key, c in counts
+        freqs.add(Freq(decode(key, k), c))
+    freqs.sort(def(a: Freq, b: Freq) = a.count > b.count or (a.count == b.count and a.mer < b.mer))
+    var total = (dna.len - k + 1).toFloat()
+    for f in freqs
+        var pct = 100.0 * f.count.toFloat() / total
+        print("${f.mer} ${pct:.3f}")
+    print("")
+
+def writeCount(dna: str, pattern: str)
+    var counts = countKmers(dna, pattern.len)
+    var n = 0
+    if counts.get(encode(pattern)) as c
+        n = c
+    print("${n}\t${pattern}")
+
+def main()
+    var args = sys.args()
+    var path = "25000_in"
+    if args.count() > 1
+        path = args[1]
+    var dna = readDna(path)
+    writeFrequencies(dna, 1)
+    writeFrequencies(dna, 2)
+    for pattern in ["GGT", "GGTA", "GGTATT", "GGTATTTTAATT", "GGTATTTTAATTTATAGT"]
+        writeCount(dna, pattern)

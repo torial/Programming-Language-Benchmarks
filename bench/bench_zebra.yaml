@@ -29,6 +29,15 @@ problems:
   - name: lru
     source:
       - 1.zbr
+  - name: merkletrees
+    source:
+      - 1.zbr
+  - name: knucleotide
+    source:
+      - 1.zbr
+  - name: json-serde
+    source:
+      - 1.zbr
 compiler_version_command: zebra --version
 compiler_version_regex:
 runtime_version_parameter:

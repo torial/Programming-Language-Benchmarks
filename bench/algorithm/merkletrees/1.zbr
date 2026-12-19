@@ -1,0 +1,72 @@
+# Merkle trees: build perfect binary trees, compute each node's hash on demand (a leaf's hash
+# is its value, an inner node's the sum of its children's), and check every node has one.
+# One class serves for both: a leaf has no children. A hash not yet computed is nil.
+class Node
+    var value: int
+    var left: Node?
+    var right: Node?
+    var hash: int?
+
+    cue init(value: int, left: Node?, right: Node?)
+        .value = value
+        .left = left
+        .right = right
+        .hash = nil
+
+    def calHash()
+        if .hash == nil
+            if .left as l
+                if .right as r
+                    l.calHash()
+                    r.calHash()
+                    .hash = l.getHash() + r.getHash()
+                    return
+            .hash = .value
+
+    def getHash(): int
+        if .hash as h
+            return h
+        return -1
+
+    def check(): bool
+        if .hash == nil
+            return false
+        if .left as l
+            if .right as r
+                return l.check() and r.check()
+        return true
+
+def make(depth: int): Node
+    if depth <= 0
+        return Node(1, nil, nil)
+    var d = depth - 1
+    return Node(0, make(d), make(d))
+
+def main()
+    var args = sys.args()
+    var maxDepth = 5
+    if args.count() > 1
+        maxDepth = args[1].toInt()
+    var minDepth = 4
+    if minDepth + 2 > maxDepth
+        maxDepth = minDepth + 2
+    var stretchDepth = maxDepth + 1
+
+    var stretchTree = make(stretchDepth)
+    stretchTree.calHash()
+    print("stretch tree of depth ${stretchDepth}\t root hash: ${stretchTree.getHash()} check: ${stretchTree.check()}")
+
+    var longLivedTree = make(maxDepth)
+
+    var depth = minDepth
+    while depth <= maxDepth
+        var iterations = 1 << (maxDepth - depth + minDepth)
+        var sum = 0
+        for i in 0 : iterations
+            var tree = make(depth)
+            tree.calHash()
+            sum += tree.getHash()
+        print("${iterations}\t trees of depth ${depth}\t root hash sum: ${sum}")
+        depth += 2
+    longLivedTree.calHash()
+    print("long lived tree of depth ${maxDepth}\t root hash: ${longLivedTree.getHash()} check: ${longLivedTree.check()}")
