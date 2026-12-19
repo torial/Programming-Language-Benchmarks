@@ -52,9 +52,15 @@ def main()
         maxDepth = minDepth + 2
     var stretchDepth = maxDepth + 1
 
-    var stretchTree = make(stretchDepth)
-    stretchTree.calHash()
-    print("stretch tree of depth ${stretchDepth}\t root hash: ${stretchTree.getHash()} check: ${stretchTree.check()}")
+    # Each short-lived tree lives in a scoped arena, freed when its block ends.
+    var stretchHash = 0
+    var stretchCheck = false
+    allocate Arena()
+        var stretchTree = make(stretchDepth)
+        stretchTree.calHash()
+        stretchHash = stretchTree.getHash()
+        stretchCheck = stretchTree.check()
+    print("stretch tree of depth ${stretchDepth}\t root hash: ${stretchHash} check: ${stretchCheck}")
 
     var longLivedTree = make(maxDepth)
 
@@ -63,9 +69,10 @@ def main()
         var iterations = 1 << (maxDepth - depth + minDepth)
         var sum = 0
         for i in 0 : iterations
-            var tree = make(depth)
-            tree.calHash()
-            sum += tree.getHash()
+            allocate Arena()
+                var tree = make(depth)
+                tree.calHash()
+                sum += tree.getHash()
         print("${iterations}\t trees of depth ${depth}\t root hash sum: ${sum}")
         depth += 2
     longLivedTree.calHash()
