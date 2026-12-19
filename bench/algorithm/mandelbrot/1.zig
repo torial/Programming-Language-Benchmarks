@@ -9,12 +9,14 @@ const Vec = @Vector(VEC_SIZE, f64);
 const global_allocator = std.heap.c_allocator;
 
 
-pub fn main() !void {
+pub fn main(init: std.process.Init) !void {
+    print.init(init);
+    defer print.flush();
     const n = try get_n();
     const size = (n + VEC_SIZE - 1) / VEC_SIZE * VEC_SIZE;
     const chunk_size = size / VEC_SIZE;
     const inv = 2.0 / @as(f64, @floatFromInt(size));
-    var xloc: ArrayList(Vec) = .{};
+    var xloc: ArrayList(Vec) = .empty;
     try xloc.ensureTotalCapacityPrecise(global_allocator, chunk_size);
     var i: usize = 0;
     while (i < chunk_size) : (i += 1) {
@@ -34,7 +36,7 @@ pub fn main() !void {
 
     try print.printFmt("P4\n{d} {d}\n", .{ size, size });
 
-    var pixels: ArrayList(u8) = .{};
+    var pixels: ArrayList(u8) = .empty;
     try pixels.ensureTotalCapacityPrecise(global_allocator, size * chunk_size);
     var y: usize = 0;
     while (y < size) : (y += 1) {
@@ -79,10 +81,12 @@ fn mbrot8(cr: Vec, civ: f64) u8 {
             ti = zi * zi;
         }
         absz = tr + ti;
+        // Zig 0.16+: a vector cannot be indexed at run time; read it as an array.
+        const absa: [VEC_SIZE]f64 = absz;
         var terminate = true;
         var i: u8 = 0;
         while (i < VEC_SIZE) : (i += 1) {
-            if (absz[i] <= 4.0) {
+            if (absa[i] <= 4.0) {
                 terminate = false;
                 break;
             }
@@ -92,9 +96,10 @@ fn mbrot8(cr: Vec, civ: f64) u8 {
         }
     }
     var accu: u8 = 0;
+    const absa: [VEC_SIZE]f64 = absz;
     var i: u8 = 0;
     while (i < VEC_SIZE) : (i += 1) {
-        if (absz[i] <= 4.0) {
+        if (absa[i] <= 4.0) {
             const lhs: u8 = 0x80;
             accu |= (lhs >> @as(u3, @intCast(i)));
         }
@@ -107,8 +112,6 @@ fn init_xloc(i: usize, inv: f64) f64 {
 }
 
 fn get_n() !usize {
-    var arg_it = std.process.args();
-    _ = arg_it.skip();
-    const arg = arg_it.next() orelse return 200;
+    const arg = print.arg(1) orelse return 200;
     return try std.fmt.parseInt(usize, arg, 10);
 }

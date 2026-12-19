@@ -1,6 +1,7 @@
 // From https://github.com/tiehuis/zig-benchmarks-game/blob/master/src/fasta.zig
 
 const std = @import("std");
+const print = @import("print.zig");
 
 const max_line_length = 60;
 
@@ -30,8 +31,8 @@ fn repeatAndWrap(out: anytype, comptime sequence: []const u8, count: usize) void
         const rem = count - idx;
         const line_length = @min(@as(usize, max_line_length), rem);
 
-    _ = out.write(padded_sequence[off .. off + line_length]) catch unreachable;
-    _ = out.writeByte('\n') catch unreachable;
+        out.writeAll(padded_sequence[off .. off + line_length]) catch unreachable;
+        out.writeByte('\n') catch unreachable;
 
         off += line_length;
         if (off > sequence.len) {
@@ -71,28 +72,21 @@ fn generateAndWrap(out: anytype, comptime nucleotides: []const AminoAcid, count:
         }
 
         line[line_length] = '\n';
-    _ = out.write(line[0 .. line_length + 1]) catch unreachable;
+        out.writeAll(line[0 .. line_length + 1]) catch unreachable;
         idx += line_length;
     }
 }
 
-const Out = struct {
-    pub fn write(_: Out, bytes: []const u8) !usize {
-        return try std.posix.write(std.posix.STDOUT_FILENO, bytes);
-    }
-    pub fn writeByte(self: Out, b: u8) !void {
-        _ = try self.write(&[_]u8{b});
-    }
-};
-
-pub fn main() !void {
-    const stdout = Out{};
+pub fn main(init: std.process.Init) !void {
+    print.init(init);
+    defer print.flush();
+    const stdout = print.stdout();
     const n = try get_n();
     const homo_sapiens_alu = "GGCCGGGCGCGGTGGCTCACGCCTGTAATCCCAGCACTTTGGGAGGCCGAGGCGGGCGGATCACCTGAGGTC" ++
         "AGGAGTTCGAGACCAGCCTGGCCAACATGGTGAAACCCCGTCTCTACTAAAAATACAAAAATTAGCCGGGCG" ++
         "TGGTGGCGCGCGCCTGTAATCCCAGCTACTCGGGAGGCTGAGGCAGGAGAATCGCTTGAACCCGGGAGGCGG" ++
         "AGGTTGCAGTGAGCCGAGATCGCGCCACTGCACTCCAGCCTGGGCGACAGAGCGAGACTCCGTCTCAAAAA";
-    _ = try stdout.write(">ONE Homo sapiens alu\n");
+    try stdout.writeAll(">ONE Homo sapiens alu\n");
     repeatAndWrap(stdout, homo_sapiens_alu, 2 * n);
 
     const iub_nucleotide_info = &[_]AminoAcid{
@@ -112,7 +106,7 @@ pub fn main() !void {
         AminoAcid{ .l = 'W', .p = 0.02 },
         AminoAcid{ .l = 'Y', .p = 0.02 },
     };
-    _ = try stdout.write(">TWO IUB ambiguity codes\n");
+    try stdout.writeAll(">TWO IUB ambiguity codes\n");
     generateAndWrap(stdout, iub_nucleotide_info, 3 * n);
 
     const homo_sapien_nucleotide_info = &[_]AminoAcid{
@@ -121,13 +115,11 @@ pub fn main() !void {
         AminoAcid{ .l = 'g', .p = 0.1975473066391 },
         AminoAcid{ .l = 't', .p = 0.3015094502008 },
     };
-    _ = try stdout.write(">THREE Homo sapiens frequency\n");
+    try stdout.writeAll(">THREE Homo sapiens frequency\n");
     generateAndWrap(stdout, homo_sapien_nucleotide_info, 5 * n);
 }
 
 fn get_n() !usize {
-    var arg_it = std.process.args();
-    _ = arg_it.skip();
-    const arg = arg_it.next() orelse return 10;
+    const arg = print.arg(1) orelse return 10;
     return try std.fmt.parseInt(u64, arg, 10);
 }

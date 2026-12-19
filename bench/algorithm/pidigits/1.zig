@@ -4,7 +4,9 @@ const bigint = std.math.big.int;
 const global_allocator = std.heap.c_allocator;
 
 
-pub fn main() !void {
+pub fn main(init: std.process.Init) !void {
+    print.init(init);
+    defer print.flush();
     const n = try get_n();
 
     const one = (try bigint.Managed.initSet(global_allocator, 1));
@@ -81,11 +83,5 @@ pub fn main() !void {
 }
 
 fn get_n() !i32 {
-    const args = try std.process.argsAlloc(global_allocator);
-    defer std.process.argsFree(global_allocator, args);
-    if (args.len > 1) {
-        return try std.fmt.parseInt(i32, args[1], 10);
-    } else {
-        return 1;
-    }
+    return try print.argInt(i32, 1, 1);
 }

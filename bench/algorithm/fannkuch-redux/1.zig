@@ -10,7 +10,9 @@ var fixed_allocator = std.heap.FixedBufferAllocator.init(buffer[0..]);
 var allocator = fixed_allocator.allocator();
 
 
-pub fn main() !void {
+pub fn main(init: std.process.Init) !void {
+    print.init(init);
+    defer print.flush();
     const n = try get_n();
 
     var perm = try allocator.alloc(usize, n);
@@ -88,11 +90,5 @@ pub fn main() !void {
 }
 
 fn get_n() !usize {
-    const args = try std.process.argsAlloc(global_allocator);
-    defer std.process.argsFree(global_allocator, args);
-    if (args.len > 1) {
-        return try std.fmt.parseInt(usize, args[1], 10);
-    } else {
-        return 10;
-    }
+    return try print.argInt(usize, 1, 10);
 }

@@ -149,7 +149,9 @@ var buffer: [32]u8 = undefined;
 var fixed_allocator = std.heap.FixedBufferAllocator.init(buffer[0..]);
 var allocator = &fixed_allocator.allocator;
 
-pub fn main() !void {
+pub fn main(init: std.process.Init) !void {
+    print.init(init);
+    defer print.flush();
     const n = try get_n();
     var bodies = solar_bodies;
 
@@ -164,8 +166,6 @@ pub fn main() !void {
 
 
 fn get_n() !usize {
-    var arg_it = std.process.args();
-    _ = arg_it.skip();
-    const arg = arg_it.next() orelse return 1000;
+    const arg = print.arg(1) orelse return 1000;
     return try std.fmt.parseInt(usize, arg, 10);
 }
