@@ -1,0 +1,27 @@
+# JSON serde: parse a GeoJSON file into a JSON value tree and serialise it again, compactly;
+# then parse it n more times and serialise the n values as one array. Each output is checked
+# by its MD5. Like the Python and JavaScript programs, it works on the generic value tree.
+# Zebra 0.9.0 cannot put a parsed value inside a Json.array(), so the array's text is written
+# as a compact serialiser writes it: "[", the elements joined by ",", "]".
+def main()
+    var args = sys.args()
+    var name = "sample"
+    var n = 10
+    if args.count() > 1
+        name = args[1]
+    if args.count() > 2
+        n = args[2].toInt()
+    var src = File.read(name + ".json")
+    var data = Json.parse(src)!
+    print(Hash.md5(Json.stringify(data)))
+    var parsed = List(JsonValue)()
+    for i in 0 : n
+        parsed.add(Json.parse(src)!)
+    var out = StringBuilder()
+    out.append("[")
+    for i in 0 : parsed.count()
+        if i > 0
+            out.append(",")
+        out.append(Json.stringify(parsed[i]))
+    out.append("]")
+    print(Hash.md5(out.toString()))
