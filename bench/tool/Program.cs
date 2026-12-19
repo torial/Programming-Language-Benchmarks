@@ -680,6 +680,14 @@ namespace BenchTool
                     repeat = envRepeat;
                 }
 
+                // Fork: BENCH_TIMEOUT sets every test's time limit in seconds (upstream: 5), so a
+                // slow interpreter's cell is a measured time rather than a timeout.
+                int timeoutSeconds = test.TimeoutSeconds;
+                if (int.TryParse(Environment.GetEnvironmentVariable("BENCH_TIMEOUT"), out int envTimeout) && envTimeout > 0)
+                {
+                    timeoutSeconds = envTimeout;
+                }
+
                 // Speed up PR build
                 if (repeat > 1 && GithubActionUtils.IsPullRequest)
                 {
@@ -703,7 +711,7 @@ namespace BenchTool
                             runPsi,
                             redirectStdoutToDevNull: !problemTestConfig.Trivial,
                             forceCheckChildProcesses: langEnvConfig.ForceCheckChildProcesses,
-                            timeoutSeconds: test.TimeoutSeconds,
+                            timeoutSeconds: timeoutSeconds,
                             env: langEnvConfig.RunCmdEnv).ConfigureAwait(false);
 
                         Logger.Debug($"({buildId}){langConfig.Lang}:{problem.Name}:{test.Input} {measurement}");

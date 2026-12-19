@@ -220,6 +220,7 @@ jobs:
     # cpuInfo in every JSON, so jobs on different CPU models can be told apart.
     env:
       BENCH_REPEAT: 5
+      BENCH_TIMEOUT: 15
     strategy:
       fail-fast: false
       matrix:
