@@ -10,11 +10,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        rep: [1]
+        rep: [1, 2]
     steps:
       - run: lscpu
       - uses: actions/checkout@v4
-      - run: bash .github/zebra-ab/sweep.sh
+      - run: bash .github/zebra-ab/verify.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:

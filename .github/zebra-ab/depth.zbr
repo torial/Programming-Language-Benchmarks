@@ -1,0 +1,22 @@
+# Json.parse's depth limit: n nested arrays, or n nested objects, then "accepted"/"refused".
+def main()
+    var args = sys.args()
+    var n = args[1].toInt()
+    var kind = args[2]
+    var sb = StringBuilder()
+    for i in 0 : n
+        if kind == "obj"
+            sb.append("{\"k\":")
+        else
+            sb.append("[")
+    sb.append("1")
+    for i in 0 : n
+        if kind == "obj"
+            sb.append("}")
+        else
+            sb.append("]")
+    var v = Json.parse(sb.toString())
+    if v == nil
+        print("refused")
+    else
+        print("accepted")
