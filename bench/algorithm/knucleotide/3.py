@@ -186,4 +186,7 @@ def main():
     display(results, display_list(k_nucleotides), end='')
 
 if __name__=='__main__' :
+    # Fork-only: CPython 3.14 made forkserver the default start method on Linux; this program
+    # was written for fork (its workers read state inherited from the parent).
+    import multiprocessing; multiprocessing.set_start_method('fork')
     main()
