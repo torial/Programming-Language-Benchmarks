@@ -8,6 +8,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
+using MathNet.Numerics.Statistics;
 using NLog;
 using YamlDotNet.Serialization;
 using YamlDotNet.Serialization.NamingConventions;
@@ -672,6 +673,12 @@ namespace BenchTool
                 runPsi.WorkingDirectory = buildOutput;
 
                 int repeat = test.Repeat > 1 ? test.Repeat : 1;
+                // Fork: BENCH_REPEAT sets the run count for every test, so each figure on the
+                // page rests on a stated number of runs.
+                if (int.TryParse(Environment.GetEnvironmentVariable("BENCH_REPEAT"), out int envRepeat) && envRepeat > 0)
+                {
+                    repeat = envRepeat;
+                }
 
                 // Speed up PR build
                 if (repeat > 1 && GithubActionUtils.IsPullRequest)
@@ -680,56 +687,47 @@ namespace BenchTool
                     repeat = 1;
                 }
 
-                ProcessMeasurement statsMeasurement = new ProcessMeasurement();
-                for (int nRetry = 0; nRetry < 5; nRetry++)
+                // Fork: every timed run is kept. Upstream re-ran a whole batch when its standard
+                // deviation looked too large and kept the first quiet one, so the spread it
+                // reported was chosen for being small; and a run past the time limit was
+                // averaged in as 0 ms. Here a timed-out run is counted, never averaged, and the
+                // test stops at the first one (each costs the full limit).
+                List<ProcessMeasurement> measurements = new List<ProcessMeasurement>(repeat);
+                int timeouts = 0;
+                int errors = 0;
+                for (int i = 0; i < repeat && errors < 10; i++)
                 {
-                    List<ProcessMeasurement> measurements = new List<ProcessMeasurement>(repeat);
-                    int maxRetries = 10;
-                    for (int i = 0; i < repeat && maxRetries > 0; i++)
+                    try
                     {
-                        try
-                        {
-                            ProcessMeasurement measurement = await ProcessUtils.MeasureAsync(
-                                runPsi,
-                                redirectStdoutToDevNull: !problemTestConfig.Trivial,
-                                forceCheckChildProcesses: langEnvConfig.ForceCheckChildProcesses,
-                                timeoutSeconds: test.TimeoutSeconds,
-                                env: langEnvConfig.RunCmdEnv).ConfigureAwait(false);
+                        ProcessMeasurement measurement = await ProcessUtils.MeasureAsync(
+                            runPsi,
+                            redirectStdoutToDevNull: !problemTestConfig.Trivial,
+                            forceCheckChildProcesses: langEnvConfig.ForceCheckChildProcesses,
+                            timeoutSeconds: test.TimeoutSeconds,
+                            env: langEnvConfig.RunCmdEnv).ConfigureAwait(false);
 
-                            Logger.Debug($"({buildId}){langConfig.Lang}:{problem.Name}:{test.Input} {measurement}");
-                            measurements.Add(measurement);
-                        }
-                        catch (Exception e)
+                        Logger.Debug($"({buildId}){langConfig.Lang}:{problem.Name}:{test.Input} {measurement}");
+                        if (measurement.Elapsed.TotalMilliseconds <= 0)
                         {
-                            Logger.Error(e);
-                            i--;
-                            maxRetries--;
+                            timeouts++;
+                            break;
                         }
+                        measurements.Add(measurement);
                     }
-                    if (measurements.Count < 1)
+                    catch (Exception e)
                     {
-                        break;
+                        Logger.Error(e);
+                        i--;
+                        errors++;
                     }
-
-                    statsMeasurement = measurements.GetAverageStats();
-                    Logger.Info($"\n[AVG] ({buildId}){langConfig.Lang}:{problem.Name}:{test.Input} {statsMeasurement}\n");
-                    if (statsMeasurement.ElapsedStdDevMS < 30)
-                    {
-                        break;
-                    }
-                    else if (statsMeasurement.ElapsedStdDevMS < 60
-                        && statsMeasurement.ElapsedStdDevMS * 2 < statsMeasurement.Elapsed.TotalMilliseconds)
-                    {
-                        break;
-                    }
-                    else if (statsMeasurement.ElapsedStdDevMS * 4 < statsMeasurement.Elapsed.TotalMilliseconds)
-                    {
-                        break;
-                    }
-                    const int RETRY_BACKOFF_SEC = 3;
-                    Logger.Warn($"Standard deviation is too large, retrying in {RETRY_BACKOFF_SEC}s...");
-                    await Task.Delay(TimeSpan.FromSeconds(RETRY_BACKOFF_SEC)).ConfigureAwait(false);
                 }
+
+                ProcessMeasurement statsMeasurement = timeouts > 0 || measurements.Count == 0
+                    ? new ProcessMeasurement()
+                    : measurements.GetAverageStats();
+                double[] timesMS = measurements.Select(m => m.Elapsed.TotalMilliseconds).ToArray();
+                double medianMS = timesMS.Length > 0 && timeouts == 0 ? Statistics.Median(timesMS) : 0;
+                Logger.Info($"\n[AVG] ({buildId}){langConfig.Lang}:{problem.Name}:{test.Input} runs={timesMS.Length} timeouts={timeouts} median={medianMS}ms {statsMeasurement}\n");
 
                 //if (statsMeasurement.Elapsed.TotalMilliseconds > 0)
                 {
@@ -746,6 +744,10 @@ namespace BenchTool
                         input = test.Input,
                         timeMS = statsMeasurement.Elapsed.TotalMilliseconds,
                         timeStdDevMS = statsMeasurement.ElapsedStdDevMS,
+                        timeMedianMS = medianMS,
+                        timesMS = timesMS,
+                        runsRequested = repeat,
+                        timeouts = timeouts,
                         memBytes = statsMeasurement.PeakMemoryBytes,
                         cpuTimeMS = statsMeasurement.CpuTime.TotalMilliseconds,
                         cpuTimeUserMS = statsMeasurement.CpuTimeUser.TotalMilliseconds,

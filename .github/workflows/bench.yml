@@ -214,10 +214,17 @@ jobs:
     if: always() && github.ref == 'refs/heads/zebra-measure'
     needs: [build]
     runs-on: ${{ matrix.os }}
+    # Fork: three independent bench jobs (three runner machines), five timed runs of each
+    # program in each. Runs inside one job see only that machine's noise; the spread between
+    # runners is what the separate jobs measure. Each job's lscpu is in its log and its
+    # cpuInfo in every JSON, so jobs on different CPU models can be told apart.
+    env:
+      BENCH_REPEAT: 5
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04]
+        rep: [1, 2, 3]
     steps:
       - run: lscpu
       - uses: actions/setup-dotnet@v3
@@ -250,7 +257,7 @@ jobs:
           popd
       - uses: actions/upload-artifact@v4
         with:
-          name: log
+          name: log-${{ matrix.rep }}
           path: bench/build/_results/**/*
           if-no-files-found: error
   publish:
