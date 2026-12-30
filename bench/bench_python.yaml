@@ -11,6 +11,7 @@ problems:
   - name: merkletrees
     source:
       - 1.py
+      - 2.py # Optimized by Sean
   - name: spectral-norm
     source:
       - 8.py
@@ -25,6 +26,7 @@ problems:
     source:
       - 1.py
       - 2.py
+      - 3.py # Optimized by Sean
   - name: json-serde
     source:
       - 1.py
